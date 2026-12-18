@@ -1,0 +1,16 @@
+# PS FITNESS ZONE - live website protection (Apache)
+Options -Indexes
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Google sign-in uses a pop-up, so do NOT set Cross-Origin-Opener-Policy: same-origin
+</IfModule>
+# Never serve notes, SQL or batch files
+<FilesMatch "(?i)\.(sql|bat|txt|md|sqlite|log|gitignore)$">
+    Require all denied
+</FilesMatch>
+# Force https once your SSL certificate is installed (remove the # on the next 3 lines)
+#RewriteEngine On
+#RewriteCond %{HTTPS} off
+#RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

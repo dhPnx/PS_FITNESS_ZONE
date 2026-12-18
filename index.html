@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS FITNESS ZONE - Gym Attendance & Staff Audit System</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: {
+                colors: { brand: { lime:'#22C55E', crimson:'#EF4444', cyan:'#06B6D4', amber:'#F59E0B', darkBg:'#0B0F17', cardBg:'#111827', border:'#1F2937' } },
+                fontFamily: { sans: ['Inter','sans-serif'] }
+            } }
+        }
+    </script>
+    <!-- Icons, fonts, libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col bg-[#0B0F17] text-gray-100 antialiased">
+
+    <!-- HEADER -->
+    <header class="border-b border-gray-800 bg-[#0f1523]/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer group" onclick="promptAdminPassword()" title="Admin login">
+                <img src="assets/images/logo.png" alt="PS Fitness Zone logo" class="h-11 w-auto rounded-lg ring-1 ring-yellow-500/40 shadow-lg shadow-yellow-500/10 group-hover:scale-105 transition-transform">
+                <div>
+                    <span class="text-xl font-black tracking-wider text-white group-hover:text-green-400 transition-colors">PS <span class="text-green-500">FITNESS ZONE</span></span>
+                    <span class="text-[10px] block text-gray-400 font-semibold tracking-wider uppercase">ALL-IN-ONE HUB &amp; KIOSK</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900/90 border border-gray-800 text-xs font-bold text-gray-300">
+                    <span class="live-dot w-2 h-2 rounded-full bg-green-500"></span>
+                    <span>Inside Now:</span> <span id="inside-now-count" class="text-white font-black">0</span>
+                </div>
+                <nav class="flex space-x-1 sm:space-x-2 bg-gray-900/90 p-1.5 rounded-xl border border-gray-800">
+                    <button id="nav-kiosk" onclick="switchView('kiosk')" class="flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 bg-green-500 text-black shadow-md">
+                        <i class="fa-solid fa-door-open"></i><span class="hidden sm:inline">Kiosk</span>
+                    </button>
+                    <button id="nav-hub" onclick="switchView('hub')" class="flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold text-gray-400 hover:text-white transition-all duration-200">
+                        <i class="fa-solid fa-fire"></i><span class="hidden sm:inline">Fitness Hub</span>
+                    </button>
+                </nav>
+                <div id="hub-profile" class="relative hidden">
+                    <button id="hub-profile-btn" type="button" onclick="toggleHubProfile(event)" class="flex items-center rounded-full ring-2 ring-green-500/60 hover:ring-green-400 transition" aria-label="My profile" aria-haspopup="true"></button>
+                    <div id="hub-profile-menu" style="right:0;top:100%;width:256px;max-width:calc(100vw - 24px)" class="hidden absolute mt-2 rounded-2xl bg-gray-900 border border-gray-700 shadow-2xl p-4 z-50">
+                        <div class="flex items-center gap-3 mb-3"><div id="hub-profile-avatar"></div><div class="min-w-0"><p id="hub-profile-name" class="text-sm font-black text-white truncate"></p><p id="hub-profile-email" class="text-[11px] text-gray-400 truncate"></p></div></div>
+                        <button type="button" onclick="hubSignOut()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-black"><i class="fa-solid fa-right-from-bracket mr-1"></i>Log out</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ============ VIEW 1: KIOSK ============ -->
+        <section id="view-kiosk" class="block space-y-6">
+            <div class="text-center max-w-2xl mx-auto mb-4">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-400 border border-green-500/20 mb-2">
+                    <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse mr-2"></span> FRONT ENTRANCE KIOSK
+                </span>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-500">PS FITNESS ZONE</span></h1>
+                <p class="mt-1 text-gray-400 text-xs sm:text-sm">Verify Details or Check In Below</p>
+            </div>
+
+            <div class="max-w-2xl mx-auto bg-gray-900/90 border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative">
+
+                <!-- Mode selector -->
+                <div class="mb-6">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 text-center">Select Category</label>
+                    <div class="grid grid-cols-2 gap-2 p-1.5 bg-black/60 rounded-xl border border-gray-800">
+                        <button id="mode-btn-walkin" onclick="setKioskMode('walkin')" class="py-3 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all bg-brand-cyan text-black shadow-lg">
+                            <i class="fa-solid fa-shoe-prints"></i> Walk-In Visitor
+                        </button>
+                        <button id="mode-btn-member" onclick="setKioskMode('member')" class="py-3 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-white">
+                            <i class="fa-solid fa-id-card"></i> Gym Member
+                        </button>
+                    </div>
+                </div>
+
+                <!-- WALK-IN FORM -->
+                <form id="form-kiosk-walkin" onsubmit="handleWalkInSubmit(event)" class="space-y-5">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-shoe-prints text-brand-cyan"></i> Walk-In Registration</h2>
+                        <span id="kiosk-walkin-price-badge" class="text-xs font-black text-brand-cyan px-2.5 py-0.5 rounded-full bg-brand-cyan/10 border border-brand-cyan/20">RM 7.00 Per Entry</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1.5">Customer Full Name *</label>
+                        <input type="text" id="walkin-name-input" required placeholder="Enter customer full name" class="w-full px-4 py-3 bg-black/60 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan transition text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1.5">Select Walk-In Category & Price *</label>
+                        <select id="walkin-price-tier-select" onchange="updateWalkinPriceSelection()" class="w-full px-4 py-3 bg-black/60 border border-gray-700 rounded-xl text-white text-sm focus:border-brand-cyan focus:outline-none font-bold"></select>
+                    </div>
+
+                    <div id="walkin-drinks-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-gray-300 mb-1.5"><i class="fa-solid fa-bottle-water text-brand-cyan mr-1"></i> Add Drinks <span class="text-gray-500 font-semibold">(optional)</span></label>
+        <p class="text-[10px] text-gray-500 mb-1.5">Already walked in? <b class="text-brand-cyan">Tap a drink</b> to buy drinks only. Use <b class="text-brand-cyan">+ / &minus;</b> to add drinks to a new walk-in.</p>
+                        <div id="walkin-drinks-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1"></div>
+                    </div>
+                    <div id="walkin-total-box" class="p-3.5 rounded-xl bg-black/50 border border-gray-800 space-y-1"></div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-2">Payment Method *</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label id="pay-card-cash" onclick="selectPaymentMethod('Cash')" class="cursor-pointer border-2 border-brand-cyan bg-brand-cyan/10 p-3.5 rounded-xl flex flex-col items-center justify-center text-center transition">
+                                <i class="fa-solid fa-money-bill-wave text-brand-cyan text-xl mb-1"></i>
+                                <span id="pay-cash-label" class="text-xs font-black text-white">Cash (RM 7.00)</span>
+                                <span class="text-[10px] text-gray-300 font-bold mt-0.5">Staff Verification Required</span>
+                            </label>
+                            <label id="pay-card-qr" onclick="selectPaymentMethod('QR')" class="cursor-pointer border-2 border-gray-700 bg-black/40 p-3.5 rounded-xl flex flex-col items-center justify-center text-center transition hover:border-gray-600">
+                                <i class="fa-solid fa-qrcode text-gray-400 text-xl mb-1" id="pay-qr-icon"></i>
+                                <span class="text-xs font-black text-gray-300" id="pay-qr-text">QR Payment (RM 7.00)</span>
+                                <span class="text-[10px] text-gray-400 font-bold mt-0.5">Direct Customer Check-In</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="qr-payment-modal-box" class="hidden p-4 rounded-xl bg-gray-800/90 border border-brand-cyan/40 text-center space-y-2">
+                        <div class="flex items-center justify-center gap-2 text-brand-cyan text-sm font-black uppercase">
+                            <i class="fa-solid fa-store text-lg"></i><span>PLEASE PAY AT COUNTER</span>
+                        </div>
+                        <p class="text-xs text-gray-300">Please complete your QR / DuitNow payment at the front counter before clicking complete below.</p>
+                        <p class="text-xs font-bold text-white">Amount Due: <span id="qr-modal-amount-display" class="text-brand-cyan">RM 7.00</span></p>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 px-4 bg-gradient-to-r from-brand-cyan to-blue-500 hover:from-brand-cyan hover:to-blue-600 text-white font-black text-sm rounded-xl shadow-lg shadow-brand-cyan/20 transition-all transform active:scale-[0.99] flex items-center justify-center gap-2">
+                        <span id="walkin-submit-text">PROCEED TO STAFF SCAN</span> <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- MEMBER FORM -->
+                <form id="form-kiosk-member" onsubmit="handleMemberCheckIn(event)" class="space-y-5 hidden">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-shield-halved text-green-500"></i> Member Verification</h2>
+                        <span class="text-[11px] font-semibold text-gray-400">Database Search</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1.5">Enter Member Name or Member ID *</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            <input type="text" id="member-search-input" onkeyup="liveSearchMember(this.value)" autocomplete="off" placeholder="Type Name (e.g. Alex Tan) or ID (e.g. M1001)" class="w-full pl-10 pr-4 py-3 bg-black/60 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition text-sm">
+                        </div>
+                        <div id="member-suggestions" class="hidden mt-1 bg-gray-800 border border-gray-700 rounded-xl max-h-48 overflow-y-auto divide-y divide-gray-700/50 shadow-2xl"></div>
+                    </div>
+
+                    <div id="member-preview-box" class="hidden p-4 rounded-xl bg-gray-800/90 border border-gray-700 space-y-2">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 id="prev-name" class="font-bold text-white text-base">---</h4>
+                                <p id="prev-id" class="text-xs text-green-400 font-mono">ID: ---</p>
+                            </div>
+                            <span id="prev-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase">Active</span>
+                        </div>
+                        <div class="text-xs text-gray-300 pt-1 flex justify-between border-t border-gray-700/60">
+                            <span>Membership Expiry: <strong id="prev-expiry" class="text-white">---</strong></span>
+                            <span id="prev-days-remaining" class="text-gray-400">---</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 px-4 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-400 hover:to-emerald-400 text-black font-black text-sm rounded-xl shadow-lg shadow-green-500/20 transition-all transform active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> VERIFY & CHECK IN MEMBER
+                    </button>
+                </form>
+            </div>
+
+            <!-- Live ticker -->
+            <div class="max-w-2xl mx-auto bg-gray-900/60 border border-gray-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-green-400"></i> Live Entrance Ticker</h3>
+                    <span class="text-[10px] font-mono text-gray-500">PS FITNESS ZONE</span>
+                </div>
+                <div id="kiosk-live-stream" class="flex gap-3 overflow-x-auto pb-1"></div>
+            </div>
+
+            <!-- Drinks (read-only on kiosk) -->
+            <div class="max-w-2xl mx-auto bg-gray-900/60 border border-gray-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-bottle-water text-brand-cyan"></i> Drinks Available</h3>
+                    <span class="text-[10px] font-mono text-gray-500">ASK STAFF AT THE COUNTER</span>
+                </div>
+                <div id="kiosk-drinks-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+        </section>
+
+
+        <!-- ============ VIEW: FITNESS HUB ============ -->
+        <section id="view-hub" class="hidden space-y-6">
+            <!-- Hero -->
+            <div class="hub-hero relative overflow-hidden rounded-3xl border border-green-500/30 p-6 sm:p-10">
+                <div class="hub-blob hub-blob-1"></div><div class="hub-blob hub-blob-2"></div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black tracking-wider bg-green-500/15 text-green-400 border border-green-500/40"><i class="fa-solid fa-fire"></i> PS FITNESS ZONE &bull; OFFICIAL FEED</span>
+                    <h1 class="mt-4 text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.05]">FITNESS <span class="hub-title-grad">HUB</span></h1>
+                    <p class="mt-3 text-sm sm:text-base text-gray-300 max-w-xl">Workouts, gym updates, events and motivation straight from the PS FITNESS ZONE team. Like, comment and share with your gym buddies!</p>
+                    <div id="hub-user-chip" class="mt-4 text-xs font-bold flex"></div>
+                    <div class="mt-5 flex flex-wrap gap-3 text-xs font-bold">
+                        <span class="hub-chip"><i class="fa-solid fa-images text-green-400"></i> <b id="hub-stat-posts">0</b> posts</span>
+                        <span class="hub-chip"><i class="fa-solid fa-fire text-orange-400"></i> <b id="hub-stat-likes">0</b> likes</span>
+                        <span class="hub-chip"><i class="fa-solid fa-comments text-cyan-400"></i> <b id="hub-stat-comments">0</b> comments</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div id="hub-filters" class="flex gap-2">
+                    <button data-f="all" onclick="setHubFilter('all')" class="hub-tab hub-tab-on"><i class="fa-solid fa-border-all"></i> All</button>
+                    <button data-f="image" onclick="setHubFilter('image')" class="hub-tab"><i class="fa-solid fa-image"></i> Photos</button>
+                    <button data-f="video" onclick="setHubFilter('video')" class="hub-tab"><i class="fa-solid fa-circle-play"></i> Videos</button>
+                </div>
+                <div id="hub-sorts" class="flex gap-1 p-1 rounded-xl bg-gray-900 border border-gray-800">
+                    <button data-s="latest" onclick="setHubSort('latest')" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-green-500 text-black">Latest</button>
+                    <button data-s="liked" onclick="setHubSort('liked')" class="px-3 py-1.5 rounded-lg text-[11px] font-black text-gray-400 hover:text-white">Most Liked</button>
+                </div>
+            </div>
+
+            <div id="hub-feed" class="max-w-2xl mx-auto w-full space-y-6"></div>
+        </section>
+
+
+        <!-- ============ VIEW 2: ADMIN ============ -->
+        <section id="view-admin" class="hidden space-y-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-5">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-black text-white">PS FITNESS ZONE Admin Panel</h1>
+                    <p class="text-xs text-gray-400">Manage registered members, authorize staff QR badges, and audit cash collections.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/40 rounded-xl text-xs font-black flex items-center gap-2 transition shadow-lg"><i class="fa-solid fa-right-from-bracket text-sm"></i> Logout</button>
+                    <button onclick="exportToExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 rounded-xl text-xs font-black flex items-center gap-2 transition shadow-lg shadow-emerald-600/20"><i class="fa-solid fa-file-excel text-sm"></i> Export Excel (.xlsx)</button>
+                    <button onclick="openAddMemberModal()" class="px-4 py-2 bg-green-500 hover:bg-green-400 text-black font-black rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-green-500/10"><i class="fa-solid fa-user-plus"></i> Add Member</button>
+                </div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Visits Today</p><h3 id="stat-total-today" class="text-3xl font-black text-white mt-1">0</h3></div>
+                        <div class="p-3 bg-green-500/10 rounded-xl text-green-400 border border-green-500/20"><i class="fa-solid fa-users text-xl"></i></div>
+                    </div>
+                </div>
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Active Members Visited</p><h3 id="stat-members-today" class="text-3xl font-black text-white mt-1">0</h3></div>
+                        <div class="p-3 bg-emerald-500/10 rounded-xl text-emerald-400 border border-emerald-500/20"><i class="fa-solid fa-user-check text-xl"></i></div>
+                    </div>
+                </div>
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Walk-Ins Today</p><h3 id="stat-walkins-today" class="text-3xl font-black text-white mt-1">0</h3></div>
+                        <div class="p-3 bg-brand-cyan/10 rounded-xl text-brand-cyan border border-brand-cyan/20"><i class="fa-solid fa-shoe-prints text-xl"></i></div>
+                    </div>
+                </div>
+                <div class="bg-gray-900/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div><p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Walk-In Revenue (RM)</p><h3 id="stat-revenue-today" class="text-3xl font-black text-green-400 mt-1">RM 0</h3></div>
+                        <div class="p-3 bg-green-500/10 rounded-xl text-green-400 border border-green-500/20"><i class="fa-solid fa-wallet text-xl"></i></div>
+                    </div>
+                    <div class="mt-2 text-[11px] text-gray-400 flex justify-between pt-1 border-t border-gray-800">
+                        <span>Cash: <strong id="stat-cash-income" class="text-gray-200">RM 0</strong></span>
+                        <span>QR: <strong id="stat-qr-income" class="text-brand-cyan">RM 0</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin ticker -->
+            <div class="bg-gray-900/60 border border-gray-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-green-400"></i> Live Entrance Ticker</h3>
+                    <span class="text-[10px] font-mono text-gray-500">REAL-TIME VISITOR STREAM</span>
+                </div>
+                <div id="admin-live-stream" class="flex gap-3 overflow-x-auto pb-1"></div>
+            </div>
+
+            <!-- Expiry alerts + heatmap -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 bg-gray-900/90 border border-amber-500/30 rounded-2xl p-6 shadow-xl flex flex-col">
+                    <div class="flex items-center justify-between pb-4 border-b border-gray-800">
+                        <h3 class="text-base font-black text-white flex items-center gap-2"><i class="fa-solid fa-bell text-amber-400"></i> Quick Expiry Alerts</h3>
+                        <div class="flex gap-1">
+                            <button id="exp-btn-3" onclick="setExpiryWindow(3)" class="px-2.5 py-1 rounded-md text-[11px] font-black bg-gray-800 text-gray-400">3d</button>
+                            <button id="exp-btn-7" onclick="setExpiryWindow(7)" class="px-2.5 py-1 rounded-md text-[11px] font-black bg-amber-500 text-black">7d</button>
+                            <button id="exp-btn-14" onclick="setExpiryWindow(14)" class="px-2.5 py-1 rounded-md text-[11px] font-black bg-gray-800 text-gray-400">14d</button>
+                        </div>
+                    </div>
+                    <div id="expiry-alerts-list" class="mt-4 space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="lg:col-span-2 bg-gray-900/90 border border-gray-800 rounded-2xl p-6 shadow-xl">
+                    <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-gray-800">
+                        <div>
+                            <h3 class="text-base font-black text-white flex items-center gap-2"><i class="fa-solid fa-chart-column text-green-400"></i> Peak Hours Traffic Heatmap</h3>
+                            <p class="text-xs text-gray-400 mt-0.5">Check-in density by day and hour. Open Mon&ndash;Sat 09:00&ndash;22:30, Sun 09:00&ndash;19:00 (closed hours are hatched). &ldquo;Today&rdquo; starts fresh every day at 11:00 pm.</p>
+                            <div class="mt-3 inline-flex gap-1 p-1 rounded-xl bg-black/50 border border-gray-800">
+                                <button id="hm-range-today" onclick="setHeatmapRange('today')" class="px-3 py-1.5 rounded-md text-[11px] font-black bg-green-500 text-black">Today</button>
+                                <button id="hm-range-week" onclick="setHeatmapRange('week')" class="px-3 py-1.5 rounded-md text-[11px] font-black text-gray-400 hover:text-white">This Week</button>
+                                <button id="hm-range-all" onclick="setHeatmapRange('all')" class="px-3 py-1.5 rounded-md text-[11px] font-black text-gray-400 hover:text-white">All Time</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-semibold">
+                            <span>Quiet</span>
+                            <span class="hm-swatch hm-1"></span><span class="hm-swatch hm-2"></span><span class="hm-swatch hm-3"></span><span class="hm-swatch hm-4"></span>
+                            <span>Peak</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto mt-4"><div id="heatmap-grid" class="min-w-[640px]"></div></div>
+                </div>
+            </div>
+
+            <!-- Fitness Hub manager -->
+            <div class="bg-gray-900/90 border border-green-500/30 rounded-2xl p-6 shadow-xl">
+                <div class="pb-4 border-b border-gray-800">
+                    <h3 class="text-base font-black text-white flex items-center gap-2"><i class="fa-solid fa-fire text-green-400"></i> Fitness Hub Manager</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">Only admins can upload photos and videos. Everyone (members and walk-ins) can see them on the Fitness Hub and like, comment and share.</p>
+                </div>
+                <form onsubmit="handleHubUpload(event)" class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="space-y-3">
+                        <label for="hub-file" class="hub-drop block cursor-pointer rounded-2xl border-2 border-dashed border-gray-700 hover:border-green-500 p-6 text-center transition">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-green-400"></i>
+                            <p class="mt-2 text-sm font-black text-white">Choose photos or videos</p>
+                            <p id="hub-file-name" class="text-[11px] text-gray-400 mt-1">Original quality supported. Up to 100 GB per file (limited by free space on this device).</p>
+                        </label>
+                        <input type="file" id="hub-file" accept="image/*,video/*" multiple class="hidden" onchange="onHubFilesChosen(this)">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 mb-1 uppercase">Frame shape</label>
+                                <select id="hub-ratio" class="hub-sel w-full"><option value="auto">Original (auto)</option><option value="4/5">Portrait 4:5</option><option value="9/16">Tall portrait 9:16</option><option value="1/1">Square 1:1</option><option value="4/3">Landscape 4:3</option><option value="16/9">Landscape 16:9</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 mb-1 uppercase">Fit</label>
+                                <select id="hub-fit" class="hub-sel w-full"><option value="contain">Show whole (no crop)</option><option value="cover">Fill frame (crop edges)</option></select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-black text-gray-400 mb-1 uppercase">Photo quality (videos are always kept original)</label>
+                                <select id="hub-quality" class="hub-sel w-full"><option value="original">Original quality (no compression)</option><option value="hd">High (shrink to max 3840 px)</option><option value="web">Web-optimized (max 1280 px, smallest)</option></select>
+                            </div>
+                        </div>
+                        <p id="hub-storage" class="text-[11px] text-gray-500"></p>
+                    </div>
+                    <div class="space-y-3">
+                        <input type="text" id="hub-title" maxlength="60" placeholder="Title (e.g. Leg Day Challenge)" class="w-full px-3 py-2.5 bg-black/60 border border-gray-700 rounded-xl text-white text-xs placeholder-gray-500 focus:outline-none focus:border-green-500">
+                        <textarea id="hub-caption" maxlength="280" rows="3" placeholder="Caption (optional)" class="w-full px-3 py-2.5 bg-black/60 border border-gray-700 rounded-xl text-white text-xs placeholder-gray-500 focus:outline-none focus:border-green-500"></textarea>
+                        <label class="flex items-center gap-2 text-xs text-gray-300 font-bold"><input type="checkbox" id="hub-pin" class="accent-green-500"> Pin to top of the Hub</label>
+                        <p id="hub-upload-error" class="hidden text-xs text-red-400 font-bold"></p>
+                        <button type="submit" id="hub-upload-btn" class="w-full py-3 bg-green-500 hover:bg-green-400 text-black font-black text-sm rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> PUBLISH TO FITNESS HUB</button>
+                    </div>
+                </form>
+                <div id="hub-admin-list" class="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Drinks inventory -->
+            <div class="bg-gray-900/90 border border-brand-cyan/30 rounded-2xl p-6 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-800">
+                    <div>
+                        <h3 class="text-base font-black text-white flex items-center gap-2"><i class="fa-solid fa-bottle-water text-brand-cyan"></i> Drinks Inventory</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Shown on the front entrance kiosk. Only admins can add, edit, delete or change quantities.</p>
+                    </div>
+                    <button onclick="openAddDrinkModal()" class="px-4 py-2 bg-brand-cyan/15 hover:bg-brand-cyan/25 text-brand-cyan border border-brand-cyan/40 font-black text-xs rounded-xl flex items-center gap-2 transition"><i class="fa-solid fa-plus"></i> Add Drink</button>
+                </div>
+                <div id="admin-drinks-grid" class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Staff cash / prices / staff QRs -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-3 bg-gray-900/90 border border-brand-cyan/30 rounded-2xl p-6 shadow-xl">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-800">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-sack-dollar text-brand-cyan"></i> Staff Cash Collection Breakdown</h3>
+                            <p class="text-xs text-gray-400">Total RM collected by each staff member upon authorized QR scan (today).</p>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-brand-cyan bg-brand-cyan/10 px-3 py-1 rounded-full border border-brand-cyan/20">AUDIT LOG</span>
+                    </div>
+                    <div id="staff-cash-breakdown-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <div class="lg:col-span-1 lg:col-start-1 bg-gray-900/90 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-tags text-brand-cyan"></i> Walk-In Price Rates</h3>
+                    </div>
+                    <p class="text-xs text-gray-400">Add, edit, or remove custom entry pricing options for walk-in visitors.</p>
+                    <button type="button" onclick="openAddPriceModal()" class="w-full py-2.5 bg-brand-cyan/15 hover:bg-brand-cyan/25 text-brand-cyan border border-brand-cyan/40 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-lg"><i class="fa-solid fa-plus text-xs"></i><span>Add New Price Option</span></button>
+                    <div id="admin-price-rates-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="lg:col-span-1 bg-gray-900/90 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-database text-brand-cyan"></i> Database &amp; Security</h3>
+                        <span id="db-card-status" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">...</span>
+                    </div>
+                    <p class="text-xs text-gray-400">All customers, logs, drinks and prices are stored in the MySQL database. Download a backup regularly.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="api/backup.php?format=json" class="py-2.5 text-center bg-brand-cyan/15 hover:bg-brand-cyan/25 text-brand-cyan border border-brand-cyan/40 font-black text-[11px] rounded-xl"><i class="fa-solid fa-download mr-1"></i> Backup (JSON)</a>
+                        <a href="api/backup.php?format=sql" class="py-2.5 text-center bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-black text-[11px] rounded-xl"><i class="fa-solid fa-file-code mr-1"></i> Backup (SQL)</a>
+                    </div>
+                    <input type="file" id="restore-backup-file" accept=".json,application/json" onchange="restoreBackupFile(event)" class="hidden">
+                    <button type="button" onclick="document.getElementById('restore-backup-file').click()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-black text-[11px] rounded-xl"><i class="fa-solid fa-upload mr-1"></i> Restore from JSON backup</button>
+                    <button type="button" onclick="importLegacyBrowserData()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-black text-[11px] rounded-xl"><i class="fa-solid fa-right-to-bracket mr-1"></i> Import old data saved in this browser</button>
+                    <form onsubmit="changeAdminPassword(event)" class="space-y-2 pt-3 border-t border-gray-800">
+                        <p class="text-xs font-bold text-white"><i class="fa-solid fa-key text-green-400 mr-1"></i> Change admin password</p>
+                        <input type="password" id="pw-old" autocomplete="current-password" placeholder="Current password" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                        <input type="password" id="pw-new" autocomplete="new-password" placeholder="New password (8+ characters)" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                        <button type="submit" class="w-full py-2.5 bg-green-500 hover:bg-green-400 text-black font-black text-[11px] rounded-xl">SAVE NEW PASSWORD</button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-1 bg-gray-900/90 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-qrcode text-green-400"></i> Authorized Staff QRs</h3>
+                    </div>
+                    <p class="text-xs text-gray-400">Only QR codes imported & stored here can authorize walk-in cash check-ins.</p>
+                    <div class="space-y-2">
+                        <input type="file" id="import-staff-qr-file" accept="image/*" multiple onchange="handleImportStaffQrImage(event)" class="hidden">
+                        <button type="button" onclick="document.getElementById('import-staff-qr-file').click()" class="w-full py-3 bg-green-500/15 hover:bg-green-500/25 text-green-400 border border-green-500/40 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-green-500/10"><i class="fa-solid fa-file-arrow-up text-sm"></i><span>Import Staff QR Image</span></button>
+                    </div>
+                    <div id="authorized-staff-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <!-- Tables -->
+            <div class="bg-gray-900/90 border border-gray-800 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="border-b border-gray-800 px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex space-x-2">
+                        <button id="tab-btn-members" onclick="switchAdminSubTab('members')" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-gray-800 text-green-400 border border-gray-700 flex items-center gap-1.5"><i class="fa-solid fa-database"></i> Member Directory</button>
+                        <button id="tab-btn-logs" onclick="switchAdminSubTab('logs')" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center gap-1.5"><i class="fa-solid fa-list-check"></i> Entrance Logs & Staff Verification</button>
+                    </div>
+                    <div class="relative w-full sm:w-72">
+                        <input type="text" id="admin-search-input" oninput="filterAdminTables()" placeholder="Search members, logs, or staff..." class="w-full pl-8 pr-3 py-1.5 bg-black/60 border border-gray-700 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-green-500">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-gray-500 text-xs"></i>
+                    </div>
+                </div>
+
+                <div id="subtab-members" class="block overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-black/50 text-gray-400 uppercase font-bold border-b border-gray-800">
+                            <tr><th class="px-6 py-3.5">Member ID</th><th class="px-6 py-3.5">Member Name</th><th class="px-6 py-3.5">Plan Category</th><th class="px-6 py-3.5">Expiry Date</th><th class="px-6 py-3.5">Status</th><th class="px-6 py-3.5 text-right">Actions</th></tr>
+                        </thead>
+                        <tbody id="table-members-body" class="divide-y divide-gray-800/60 text-gray-300"></tbody>
+                    </table>
+                </div>
+
+                <div id="subtab-logs" class="hidden overflow-x-auto">
+                    <div class="px-6 py-3 bg-black/30 border-b border-gray-800/60 flex flex-wrap gap-2 items-center justify-between text-xs">
+                        <span class="text-gray-400 font-semibold">Filter Attendance Logs:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="filter-log-all" onclick="setLogCategoryFilter('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-green-500 text-black">All</button>
+                            <button id="filter-log-member" onclick="setLogCategoryFilter('member')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-400 hover:text-white bg-gray-800">Active Members</button>
+                            <button id="filter-log-walkin" onclick="setLogCategoryFilter('walkin')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-400 hover:text-white bg-gray-800">Walk-Ins</button>
+                            <button id="filter-log-drinks" onclick="setLogCategoryFilter('drinks')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-400 hover:text-white bg-gray-800">Drinks</button>
+                            <button id="filter-log-notfound" onclick="setLogCategoryFilter('notfound')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-red-400 hover:text-red-300 bg-red-500/10 border border-red-500/20">Not Found Attempts</button>
+                        </div>
+                    </div>
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-black/50 text-gray-400 uppercase font-bold border-b border-gray-800">
+                            <tr><th class="px-6 py-3.5">Time</th><th class="px-6 py-3.5">Visitor Name</th><th class="px-6 py-3.5">Type</th><th class="px-6 py-3.5">Payment / Status</th><th class="px-6 py-3.5">Authorized Staff / Details</th><th class="px-6 py-3.5 text-right">Actions</th></tr>
+                        </thead>
+                        <tbody id="table-logs-body" class="divide-y divide-gray-800/60 text-gray-300"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center text-[10px] text-gray-600 py-4 border-t border-gray-900">PS FITNESS ZONE Attendance & Staff Audit System</footer>
+
+    <div id="heatmap-tooltip" class="fixed hidden z-[70] px-2.5 py-1 bg-white text-gray-900 text-xs font-semibold rounded shadow-lg pointer-events-none"></div>
+
+    <!-- Toast -->
+    <div id="custom-alert-box" class="fixed bottom-5 right-5 z-[60] transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-gray-900 border-2 rounded-2xl p-4 shadow-2xl flex items-start gap-3 pointer-events-none">
+        <div id="custom-alert-icon" class="text-xl shrink-0 mt-0.5"></div>
+        <div class="flex-1">
+            <h5 id="custom-alert-title" class="text-xs font-bold uppercase tracking-wider">Notification</h5>
+            <p id="custom-alert-msg" class="text-xs text-gray-300 mt-0.5"></p>
+        </div>
+    </div>
+
+    <!-- MODAL: STAFF QR GATEWAY -->
+    <div id="modal-staff-qr-gateway" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-2 border-brand-cyan rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl relative">
+            <button onclick="closeModal('modal-staff-qr-gateway')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="w-16 h-16 mx-auto rounded-full bg-brand-cyan/20 border-2 border-brand-cyan flex items-center justify-center text-brand-cyan mb-3"><i class="fa-solid fa-qrcode text-2xl"></i></div>
+            <span class="text-[10px] font-black uppercase text-brand-cyan tracking-wider px-2.5 py-1 bg-brand-cyan/10 border border-brand-cyan/20 rounded-full">STAFF VERIFICATION REQUIRED</span>
+            <h3 class="text-xl font-black text-white mt-2">Scan Gym Staff QR Code</h3>
+            <p class="text-xs text-gray-400 mt-1">Visitor: <strong class="text-white" id="gateway-cust-name">---</strong> (<span id="gateway-cust-pay">Cash</span>)</p>
+
+            <div class="border border-gray-700 rounded-xl overflow-hidden bg-black p-2 my-4">
+                <div id="qr-reader" class="w-full min-h-[220px] flex items-center justify-center text-gray-500 text-xs">Camera scanner idle. Click "Open Camera" below.</div>
+            </div>
+
+            <div class="flex gap-2">
+                <button id="cam-toggle-btn" type="button" onclick="toggleCameraStaffScanner()" class="w-1/2 py-3 bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-gray-700"><i class="fa-solid fa-camera text-brand-cyan"></i> <span>Open Camera</span></button>
+                <button type="button" onclick="executeStaffVerification()" class="w-1/2 py-3 bg-brand-cyan hover:bg-brand-cyan/90 text-black font-black text-xs rounded-xl shadow-lg">VERIFY & COMPLETE</button>
+            </div>
+            <input type="file" id="staff-badge-file" accept="image/*" onchange="handleVerifyStaffFromImage(event)" class="hidden">
+            <button type="button" onclick="document.getElementById('staff-badge-file').click()" class="w-full mt-2 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 font-bold text-xs rounded-xl border border-gray-700 flex items-center justify-center gap-1.5"><i class="fa-solid fa-image text-brand-cyan"></i> Upload Badge Picture (no camera)</button>
+            <p id="scanned-code-status" class="text-[11px] text-gray-500 mt-3 font-mono">No badge scanned yet</p>
+
+            <div id="staff-qr-error-alert" class="hidden mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-left flex items-start gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-red-500 shrink-0 mt-0.5"></i>
+                <div>
+                    <h5 class="text-xs font-bold text-red-400">Invalid Staff QR Code!</h5>
+                    <p class="text-[11px] text-gray-300">This scanned code is not registered in the Admin Staff Database. Access denied.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MEMBER APPROVED -->
+    <div id="modal-member-green" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-4 border-green-500 rounded-3xl p-8 max-w-md w-full text-center glow-green">
+            <div class="w-20 h-20 mx-auto rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center text-green-400 mb-4 shadow-lg shadow-green-500/40"><i class="fa-solid fa-circle-check text-4xl"></i></div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase bg-green-500 text-black mb-2">ACCESS GRANTED</span>
+            <h2 id="green-modal-name" class="text-3xl font-black text-white tracking-tight">---</h2>
+            <p id="green-modal-id" class="text-xs font-mono text-green-400 font-bold mt-1">ID: ---</p>
+            <div class="my-6 p-4 rounded-2xl bg-black/60 border border-green-500/30 text-xs space-y-2 text-left">
+                <div class="flex justify-between items-center"><span class="text-gray-400">Membership Status:</span><span class="text-green-400 font-bold uppercase">ACTIVE MEMBER</span></div>
+                <div class="flex justify-between items-center border-t border-gray-800 pt-2"><span class="text-gray-400">Valid Until:</span><strong id="green-modal-expiry" class="text-white">---</strong></div>
+                <div class="flex justify-between items-center border-t border-gray-800 pt-2"><span class="text-gray-400">Days Remaining:</span><strong id="green-modal-days" class="text-green-400 font-bold">---</strong></div>
+            </div>
+            <button onclick="closeModal('modal-member-green')" class="w-full py-4 bg-green-500 hover:bg-green-400 text-black font-black text-sm rounded-xl shadow-lg shadow-green-500/30 transition">WELCOME TO PS FITNESS ZONE</button>
+        </div>
+    </div>
+
+    <!-- MEMBER EXPIRED -->
+    <div id="modal-member-red" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-4 border-red-500 rounded-3xl p-8 max-w-md w-full text-center glow-red">
+            <div class="w-20 h-20 mx-auto rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center text-red-500 mb-4 shadow-lg shadow-red-500/40"><i class="fa-solid fa-circle-xmark text-4xl"></i></div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase bg-red-500 text-white mb-2">ACCESS DENIED</span>
+            <h2 id="red-modal-name" class="text-3xl font-black text-white tracking-tight">---</h2>
+            <p id="red-modal-id" class="text-xs font-mono text-red-400 font-bold mt-1">ID: ---</p>
+            <div class="my-6 p-4 rounded-2xl bg-black/60 border border-red-500/30 text-xs space-y-2 text-left">
+                <div class="flex justify-between items-center"><span class="text-gray-400">Membership Status:</span><span class="text-red-500 font-bold uppercase">EXPIRED MEMBER</span></div>
+                <div class="flex justify-between items-center border-t border-gray-800 pt-2"><span class="text-gray-400">Expired Date:</span><strong id="red-modal-expiry" class="text-red-400">---</strong></div>
+                <p class="text-[11px] text-gray-400 border-t border-gray-800 pt-2">Please visit the front desk counter to renew your monthly gym membership.</p>
+            </div>
+            <div class="space-y-2">
+                <button onclick="renewMemberQuickModal()" class="w-full py-3 bg-red-500 hover:bg-red-400 text-white font-black text-xs rounded-xl shadow-lg transition">RENEW MEMBERSHIP (+1 MONTH)</button>
+                <button onclick="closeModal('modal-member-red')" class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs rounded-xl">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOT FOUND -->
+    <div id="modal-member-notfound" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-4 border-red-600 rounded-3xl p-8 max-w-md w-full text-center glow-red">
+            <div class="w-20 h-20 mx-auto rounded-full bg-red-500/20 border-2 border-red-600 flex items-center justify-center text-red-500 mb-4 shadow-lg shadow-red-500/40"><i class="fa-solid fa-user-slash text-4xl"></i></div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase bg-red-600 text-white mb-2">NOT FOUND</span>
+            <h2 id="notfound-modal-query" class="text-2xl font-black text-white tracking-tight break-words">UNKNOWN NAME</h2>
+            <div class="my-5 p-4 rounded-2xl bg-red-500/10 border-2 border-red-500/50 text-left space-y-2">
+                <div class="flex items-center gap-2 text-red-400 font-black text-xs uppercase tracking-wider"><i class="fa-solid fa-bullhorn text-sm animate-pulse"></i><span>Please Approach Staff</span></div>
+                <p class="text-xs font-bold text-white leading-relaxed">PLEASE APPROACH GYM STAFF AT THE COUNTER FOR ASSISTANCE</p>
+                <p class="text-[11px] text-gray-300 leading-normal border-t border-red-500/20 pt-2">If you are a non-member or walk-in visitor, please ask our staff to help you check in or register as a member.</p>
+            </div>
+            <div class="space-y-2">
+                <button onclick="closeModal('modal-member-notfound'); setKioskMode('walkin');" class="w-full py-3.5 bg-brand-cyan hover:bg-brand-cyan/90 text-black font-black text-xs rounded-xl shadow-lg transition">SWITCH TO WALK-IN</button>
+                <button onclick="closeModal('modal-member-notfound')" class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs rounded-xl">TRY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WALK-IN SUCCESS -->
+    <div id="modal-walkin-success" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-2 border-brand-cyan rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+            <div class="w-16 h-16 mx-auto rounded-full bg-brand-cyan/20 border-2 border-brand-cyan flex items-center justify-center text-brand-cyan mb-3"><i class="fa-solid fa-check text-3xl"></i></div>
+            <span class="text-xs font-bold uppercase text-brand-cyan">Walk-In Entry Confirmed</span>
+            <h3 id="walkin-modal-name" class="text-2xl font-black text-white mt-1">Visitor Name</h3>
+            <p id="walkin-modal-pay" class="text-xs font-bold text-gray-300 mt-1">Payment: ---</p>
+            <p id="walkin-modal-staff" class="text-[11px] text-brand-cyan font-semibold mt-1">Authorized Staff: ---</p>
+            <p id="walkin-modal-drinks" class="text-[11px] text-gray-300 font-semibold mt-1"></p>
+            <button onclick="closeModal('modal-walkin-success')" class="w-full mt-6 py-3.5 bg-brand-cyan hover:bg-brand-cyan/90 text-black font-black rounded-xl text-xs shadow-lg">WELCOME</button>
+        </div>
+    </div>
+
+    <!-- ADMIN PASSWORD -->
+    <div id="modal-admin-password" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border-2 border-green-500 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl relative">
+            <button onclick="closeModal('modal-admin-password')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <div class="w-16 h-16 mx-auto rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center text-green-400 mb-3"><i class="fa-solid fa-lock text-2xl"></i></div>
+            <span class="text-[10px] font-black uppercase text-green-400 tracking-wider px-2.5 py-1 bg-green-500/10 border border-green-500/20 rounded-full">ADMIN AUTHENTICATION</span>
+            <h3 class="text-xl font-black text-white mt-2">Enter Admin Password</h3>
+            <p class="text-xs text-gray-400 mt-1">Please enter password to unlock admin panel access.</p>
+            <form onsubmit="handleAdminPasswordSubmit(event)" class="mt-4 space-y-4">
+                <input type="password" id="admin-pass-input" required placeholder="Enter Admin Password" class="w-full px-4 py-3 bg-black/60 border border-gray-700 rounded-xl text-white text-center font-mono text-sm tracking-widest focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500">
+                <div id="admin-pass-error" class="hidden text-xs text-red-400 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Incorrect Admin Password!</div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('modal-admin-password')" class="w-1/2 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs rounded-xl">Cancel</button>
+                    <button type="submit" class="w-1/2 py-3 bg-green-500 hover:bg-green-400 text-black font-black text-xs rounded-xl shadow-lg shadow-green-500/20">LOGIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD MEMBER -->
+    <div id="modal-add-member" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-user-plus text-green-400"></i> Add New Gym Member</h3>
+                <button onclick="closeModal('modal-add-member')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleSaveMemberForm(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Full Name *</label>
+                    <input type="text" id="admin-mem-name" required placeholder="e.g. Alex Tan" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Email (optional)</label>
+                        <input type="email" id="admin-mem-email" maxlength="190" placeholder="name@email.com" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-300 mb-1">Phone (optional)</label>
+                        <input type="tel" id="admin-mem-phone" maxlength="40" placeholder="01x-xxxxxxx" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Plan Category</label>
+                    <select id="admin-mem-plan" onchange="recalculateExpiryFromInputs()" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-green-500 focus:outline-none">
+                        <option value="1 Month Membership">1 Month Membership</option>
+                        <option value="3+1 Month Membership">3+1 Month Membership</option>
+                        <option value="5+1 Month Membership">5+1 Month Membership</option>
+                        <option value="1 YEAR+4 Month Membership">1 YEAR+4 Month Membership</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Membership Start Date (DD/MM/YYYY) *</label>
+                    <div class="relative flex items-center">
+                        <input type="text" id="admin-mem-start-text" required placeholder="dd/mm/yyyy" maxlength="10" oninput="formatDdMmYyyyInput(this)" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white font-mono text-xs focus:border-green-500 focus:outline-none pr-10">
+                        <button type="button" onclick="triggerDatePicker()" class="absolute right-2.5 text-gray-400 hover:text-green-400"><i class="fa-regular fa-calendar-days text-sm"></i></button>
+                        <input type="date" id="hidden-native-datepicker" onchange="syncNativePickerToText(this)" class="sr-only" tabindex="-1">
+                    </div>
+                    <span class="text-[10px] text-gray-500 mt-1 block">Format: DD/MM/YYYY (e.g. 03/11/2026)</span>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Calculated Expiry Date (DD/MM/YYYY)</label>
+                    <input type="text" id="admin-mem-expiry-display" readonly placeholder="dd/mm/yyyy" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-xl text-green-400 font-mono font-bold text-xs focus:outline-none cursor-not-allowed">
+                </div>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modal-add-member')" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded-xl font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-green-500 hover:bg-green-400 text-black text-xs rounded-xl font-black">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT PRICE -->
+    <div id="modal-manage-price" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-price-title" class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-tags text-brand-cyan"></i> Add Walk-In Price Option</h3>
+                <button onclick="closeModal('modal-manage-price')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleSavePriceTier(event)" class="space-y-4">
+                <input type="hidden" id="price-edit-id" value="">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Category Title / Label *</label>
+                    <input type="text" id="price-input-name" required placeholder="e.g. Standard Entry, Student Pass" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-brand-cyan focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Price (RM) *</label>
+                    <input type="number" id="price-input-amount" step="0.50" min="0" required placeholder="e.g. 7.00" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs font-mono font-bold focus:border-brand-cyan focus:outline-none">
+                </div>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modal-manage-price')" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded-xl font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-brand-cyan hover:bg-brand-cyan/90 text-black text-xs rounded-xl font-black">Save Price Option</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT DRINK -->
+    <div id="modal-manage-drink" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-drink-title" class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-bottle-water text-brand-cyan"></i> Add Drink</h3>
+                <button onclick="closeModal('modal-manage-drink')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleSaveDrink(event)" class="space-y-4">
+                <input type="hidden" id="drink-edit-id" value="">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Drink Name (include size) *</label>
+                    <input type="text" id="drink-input-name" required placeholder="e.g. Milo 200ml" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs focus:border-brand-cyan focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Quantity in Stock *</label>
+                    <input type="number" id="drink-input-qty" min="0" step="1" required placeholder="e.g. 24" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs font-mono font-bold focus:border-brand-cyan focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Price (RM) *</label>
+                    <input type="number" id="drink-input-price" min="0" step="0.10" required placeholder="e.g. 3.50" class="w-full px-3 py-2 bg-black/60 border border-gray-700 rounded-xl text-white text-xs font-mono font-bold focus:border-brand-cyan focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Icon</label>
+                    <input type="hidden" id="drink-input-icon" value="bottle">
+                    <div id="drink-icon-picker" class="flex flex-wrap gap-2">
+                        <button type="button" data-icon="bottle" onclick="setDrinkIcon('bottle')" title="Bottle" aria-label="Bottle"><i class="fa-solid fa-bottle-water"></i></button>
+                        <button type="button" data-icon="energy" onclick="setDrinkIcon('energy')" title="Energy" aria-label="Energy"><i class="fa-solid fa-bolt"></i></button>
+                        <button type="button" data-icon="sport" onclick="setDrinkIcon('sport')" title="Sports drink" aria-label="Sports drink"><i class="fa-solid fa-droplet"></i></button>
+                        <button type="button" data-icon="fruit" onclick="setDrinkIcon('fruit')" title="Fruit" aria-label="Fruit"><i class="fa-solid fa-lemon"></i></button>
+                        <button type="button" data-icon="glass" onclick="setDrinkIcon('glass')" title="Glass" aria-label="Glass"><i class="fa-solid fa-glass-water"></i></button>
+                        <button type="button" data-icon="malt" onclick="setDrinkIcon('malt')" title="Hot / Malt cup" aria-label="Hot / Malt cup"><i class="fa-solid fa-mug-hot"></i></button>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modal-manage-drink')" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded-xl font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-brand-cyan hover:bg-brand-cyan/90 text-black text-xs rounded-xl font-black">Save Drink</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fitness Hub sign-in -->
+    <div id="modal-hub-login" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-start sm:items-center justify-center p-4 overflow-y-auto hidden" onclick="if(event.target===this)closeHubLogin()">
+        <div class="w-full max-w-sm bg-gray-900 border border-gray-700 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+            <div class="hub-blob hub-blob-1" style="width:200px;height:200px;right:-60px;top:-70px;opacity:.5"></div>
+            <button onclick="closeHubLogin()" class="absolute top-4 right-4 text-gray-400 hover:text-white z-10" aria-label="Close"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="relative z-10">
+                <img src="assets/images/logo.png" alt="" class="h-12 w-auto rounded-lg ring-1 ring-yellow-500/40">
+                <h3 class="mt-4 text-2xl font-black text-white leading-tight">Join the <span class="hub-title-grad">Fitness Hub</span></h3>
+                <p class="text-xs text-gray-400 mt-1">Sign in to like and comment. Your name shows on your comments so the team and other members know who you are.</p>
+                <p id="hub-login-note" class="hidden mt-3 text-xs font-bold text-amber-400"></p>
+                <p id="hub-login-offline" class="hidden mt-3 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Sign-in needs the gym database (owner: start XAMPP Apache + MySQL and open the site through http://localhost/ - see XAMPP-SETUP.txt). You can still continue as a guest.</p>
+
+                <div id="hub-providers" class="mt-4 space-y-2.5">
+                    <button id="hub-btn-google" type="button" onclick="hubFirebaseLogin('google')" style="color:#1f2937" class="hub-prov bg-white hover:bg-gray-100"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
+                </div>
+
+                <div class="flex items-center gap-3 my-4 text-[11px] text-gray-500 font-bold"><span class="flex-1 h-px bg-gray-800"></span>or use email<span class="flex-1 h-px bg-gray-800"></span></div>
+
+                <div class="flex p-1 rounded-xl bg-black/50 border border-gray-800 mb-3">
+                    <button id="hub-mode-signin" onclick="setHubLoginMode('signin')" class="hub-mode hub-mode-on">Sign in</button>
+                    <button id="hub-mode-signup" onclick="setHubLoginMode('signup')" class="hub-mode">Create account</button>
+                </div>
+                <form id="hub-email-form" onsubmit="handleHubEmailAuth(event)" class="space-y-2.5">
+                    <div id="hub-signup-name-wrap" class="hidden"><input type="text" id="hub-signup-name" maxlength="40" placeholder="Your name" autocomplete="name" class="hubc-input w-full"></div>
+                    <input type="email" id="hub-email" placeholder="Email" autocomplete="email" required class="hubc-input w-full">
+                    <input type="password" id="hub-password" placeholder="Password (8+ characters)" autocomplete="current-password" required minlength="8" class="hubc-input w-full">
+                    <button id="hub-forgot" type="button" onclick="hubForgotPassword()" class="text-[11px] text-gray-400 hover:text-green-400 font-bold">Forgot password?</button>
+                    <button id="hub-email-submit" type="submit" class="w-full py-3 rounded-xl bg-green-500 hover:bg-green-400 text-black font-black text-sm">SIGN IN WITH EMAIL</button>
+                </form>
+                <p id="hub-login-error" class="hidden text-xs font-bold mt-3 text-center text-red-400"></p>
+                <button onclick="closeHubLogin()" class="mt-4 w-full text-center text-xs font-bold text-gray-400 hover:text-white">Continue as guest (view only)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fitness Hub post viewer -->
+    <div id="modal-hub-post" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto hidden" onclick="if(event.target===this)closeHubPost()">
+        <div class="w-full max-w-5xl bg-gray-900 border border-gray-700 rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 lg:grid-cols-[1.4fr_1fr]">
+            <div id="hub-post-media" class="bg-black flex items-center justify-center min-h-[240px] max-h-[75vh] lg:max-h-[85vh]"></div>
+            <div class="flex flex-col p-5 max-h-[85vh]">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0"><h3 id="hub-post-title" class="text-lg font-black text-white break-words"></h3><p id="hub-post-time" class="text-[11px] text-gray-500 mt-0.5"></p></div>
+                    <button onclick="closeHubPost()" class="text-gray-400 hover:text-white shrink-0" aria-label="Close"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <p id="hub-post-caption" class="text-sm text-gray-300 mt-2 break-words"></p>
+                <div id="hub-post-actions" class="flex gap-2 mt-4"></div>
+                <div class="mt-4 pt-3 border-t border-gray-800 flex items-center gap-2">
+                    <h4 class="text-sm font-black text-white">Comments</h4>
+                    <span id="hub-comments-count" class="px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 text-[11px] font-black">0</span>
+                </div>
+                <div class="mt-3 flex-1 min-h-[140px] overflow-y-auto no-scrollbar space-y-4 pr-1" id="hub-comments"></div>
+                <div id="hub-composer" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/db.js?v=20261214"></script>
+    <script src="js/app.js?v=20261214"></script>
+    <script src="js/hub.js?v=20261214"></script>
+    <script src="js/hub-cloud.js?v=20261214"></script>
+</body>
+</html>

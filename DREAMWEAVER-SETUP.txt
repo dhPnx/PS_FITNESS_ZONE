@@ -1,0 +1,42 @@
+PS FITNESS ZONE - Open, edit and test in Adobe Dreamweaver (with XAMPP)
+=====================================================================
+The project is plain HTML + CSS + JavaScript + PHP, so Dreamweaver opens it as it is. No conversion is needed.
+
+1) PUT THE PROJECT WHERE XAMPP SERVES IT
+   - Install XAMPP, start Apache and MySQL in its Control Panel.
+   - Unzip the project and copy the folder to   C:\xampp\htdocs\ps-fitness
+   - In the browser open  http://localhost/ps-fitness/api/setup.php  once ("Database ready").
+
+2) CREATE THE SITE IN DREAMWEAVER
+   - Site > New Site...
+       Site name:          PS FITNESS ZONE
+       Local site folder:  C:\xampp\htdocs\ps-fitness      (the folder that contains index.html)
+   - In the same dialog open "Servers" > + (add a server):
+       Connect using:      Local/Network
+       Server folder:      C:\xampp\htdocs\ps-fitness
+       Web URL:            http://localhost/ps-fitness/
+       Under "Advanced": Testing server > Server model: PHP MySQL
+   - Save. Because the site folder IS the XAMPP folder, every file you save is live immediately.
+
+3) EDIT
+   - index.html = page layout (Kiosk, Fitness Hub, Admin Panel).  css/style.css = custom styles.
+   - js/app.js = attendance, walk-ins, drinks, admin.   js/hub.js = Fitness Hub.   js/db.js, js/hub-cloud.js = talk to the database.
+   - api/*.php = the database code (PHP).  api/config.php = database login and Google/Apple keys.
+   - Use Code view (or Split). Design view cannot draw Tailwind classes or the parts built by JavaScript,
+     so check the look with Live View or, better, in a browser at http://localhost/ps-fitness/ (Ctrl+F5 after saving).
+   - Needs internet (Tailwind, Font Awesome, fonts and the Excel/QR libraries load from a CDN).
+
+4) TEST
+   - Always test at  http://localhost/ps-fitness/  (not by double-clicking index.html), otherwise the database and
+     Fitness Hub sign-in are not available. The pill at the bottom-left must say "Database connected".
+
+5) PUBLISH (to a hosting server)
+   - Needs PHP 8+ and MySQL/MariaDB (any normal web hosting) and https. Site > Manage Sites > Servers: add FTP/SFTP, then Put the whole folder.
+   - On the host: create the database, edit api/config.php (db_user/db_pass), open  https://yourdomain/ps-fitness/api/setup.php  once.
+   - Make sure the folder uploads/ is writable (Fitness Hub photos/videos go there).
+   - Do not publish the "backups" folder or the "database" folder if you do not need them.
+
+TIPS
+   - Admin opens by clicking the PS FITNESS ZONE logo.
+   - Do not rename the js/ css/ assets/ api/ uploads/ folders; the pages link to them by these names.
+   - Keep files in UTF-8 (Dreamweaver default) so RM and special characters stay correct.

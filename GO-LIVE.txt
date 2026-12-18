@@ -1,0 +1,39 @@
+PS FITNESS ZONE - PUT THE WEBSITE ONLINE (official release)
+============================================================
+You need: web hosting with PHP 8 + MySQL (cPanel shared hosting is fine), and a domain with HTTPS (SSL).
+HTTPS is REQUIRED - the staff camera scanner and Google sign-in do not work on plain http.
+
+1) CREATE THE DATABASE (hosting panel > MySQL Databases)
+   - Create database, e.g. psfz_gym  - create a user with a STRONG password - add the user to the database (All privileges).
+2) UPLOAD THE WEBSITE
+   - hosting File Manager (or FTP/FileZilla) > public_html (or a sub-folder) > upload the CONTENTS of the ps-fitness folder.
+   - Make sure uploads/ and backups/ are writable (permission 755; use 775 if the site cannot save photos).
+3) PUT THE DATABASE LOGIN IN A PRIVATE FILE
+   - In api/ create a file named config.local.php (it overrides config.php and is never overwritten by updates):
+       <?php return [
+         'db_host' => 'localhost',
+         'db_name' => 'your_database_name',
+         'db_user' => 'your_database_user',
+         'db_pass' => 'your_strong_password',
+       ];
+4) INSTALL
+   - Open https://YOUR-DOMAIN/api/setup.php  ONCE.  It must say "Database ready".
+   - After that, setup.php refuses everyone except the server itself.
+5) FIREBASE (Google login on the real domain)
+   - Firebase console > Authentication > Settings > Authorized domains > Add domain: YOUR-DOMAIN (and www.YOUR-DOMAIN).
+6) FIRST LOGIN - DO THIS IMMEDIATELY
+   - Click the logo > admin login. Starting password is the one you were given.
+   - Admin Panel > Database & Security > CHANGE THE PASSWORD to a new strong one. Nobody else must know it.
+7) ADD YOUR DATA
+   - Drinks Inventory: set stock.  Authorized Staff QRs: Import Staff QR Image (all 4 pictures).
+   - Test: check-in, a drink, a Fitness Hub post, Google login, Log out.
+8) TURN ON HTTPS REDIRECT
+   - In the .htaccess file remove the # on the 3 Rewrite lines so everyone is sent to https.
+9) BACKUPS (weekly at least)
+   - Admin Panel > Database & Security > Download backup (.sql).  Also download the uploads/hub folder (photos/videos).
+   - Or use hosting panel > Backups.
+
+SECURITY NOTES
+ - Never share config.local.php or your database password.
+ - Do not upload the old test/local database files.
+ - Camera + Google login need https; Apple login is not included.

@@ -1,0 +1,28 @@
+GOOGLE + APPLE SIGN-IN (Firebase used for LOGIN ONLY)
+=====================================================
+Firebase only checks "who is this person" for Google / Apple.
+ALL gym data, members, posts, comments stay in your MySQL database.
+Email + password sign-in works without any of this.
+
+1. Go to https://console.firebase.google.com  -> Add project (name e.g. ps-fitness). Analytics not needed.
+2. Build > Authentication > Get started > Sign-in method.
+3. GOOGLE: click Google > Enable > choose support email > Save.
+   (Works on http://localhost for testing.)
+4. APPLE: click Apple > Enable. Needs a PAID Apple Developer account (about USD 99/year):
+   Services ID, Team ID, Key ID and private key - Firebase shows exactly where to paste them.
+   Apple only works on a real https domain (not localhost).
+5. Authentication > Settings > Authorized domains: add your real website domain (localhost is already there).
+6. Project settings (gear) > General > Your apps > Add app > Web (</>) > register.
+   Copy apiKey, authDomain, projectId, appId.
+7. Open api/config.php in Dreamweaver and fill:
+     'firebase' => [
+        'apiKey'     => '...',
+        'authDomain' => '...firebaseapp.com',
+        'projectId'  => '...',
+        'appId'      => '...',
+     ],
+8. Save, reload the website, click Fitness Hub > Continue with Google / Apple.
+
+The server verifies every Firebase token itself (signature, project, expiry, verified email).
+Same email as an existing member = the same account.
+The browser needs internet to load Firebase's login script.

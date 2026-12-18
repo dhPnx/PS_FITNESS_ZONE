@@ -1,0 +1,15 @@
+FITNESS HUB STORAGE PLAN (for the service provider)
+===================================================
+The storage limit of this Fitness Hub is set by your service provider.
+To link this site to the provider's Owner Console, create  api/config.local.php  and paste the 'storage' lines the provider gives you:
+
+  <?php return [
+    'storage' => [
+      'owner_url'   => 'https://...',
+      'license_key' => 'PSFZ-...',
+      'secret'      => '...',
+    ],
+  ];
+
+Not linked = no limit (or the 'default_gb' value in api/config.php). When the plan is full, uploads show:
+"Storage is full ... contact your service provider to add more storage." Photos and videos already published stay visible.

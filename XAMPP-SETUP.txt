@@ -1,0 +1,83 @@
+PS FITNESS ZONE - Real database on XAMPP (Apache + PHP + MySQL)
+================================================================
+What is stored in MySQL (database "ps_fitness"):
+  members (name, email, phone, plan, expiry date) | attendance_logs (date, time, type, name, payment, staff, details)
+  drinks (stock, price) | walkin_prices | staff_badges | settings (admin password hash)
+Fitness Hub is also in MySQL now (no Firebase): hub_users (member accounts, passwords stored hashed), hub_posts, hub_likes, hub_comments.
+The Hub photos/videos themselves are saved as files in the folder  uploads/hub  (the database stores their names and sizes).
+
+A) INSTALL (once)
+ 1. Install XAMPP (apachefriends.org). Open the XAMPP Control Panel and Start "Apache" and "MySQL".
+ 2. Copy this whole folder to   C:\xampp\htdocs\ps-fitness
+ 3. In the browser open:  http://localhost/ps-fitness/api/setup.php
+    -> it creates the database + tables + the Standard Walk-In rate + the 10 drinks. You should see "Database ready".
+ 4. Open the system:      http://localhost/ps-fitness/
+    The small pill at the bottom-left must say "Database connected".
+ 5. Click the logo and log in with the admin password. (Forgot it? On the XAMPP PC open  http://localhost/ps-fitness/api/setup.php?reset_admin=1
+    - this only works from that PC and sets it back to the starting password written in api/setup.php.)
+ 6. Had customers saved in the browser before? Admin Panel > Database & Security > "Import old data saved in this browser"
+    (do it on the same computer/browser, once).
+
+B) USING IT
+ - Everything is saved to MySQL immediately. Several devices (reception PC, tablet) can open the same address and see the
+   same data (they refresh by themselves every 10 seconds).
+ - Staff QR codes are checked on the server; the kiosk never receives the list of staff codes, member emails/phones or payment details.
+ - The Staff QR camera only works on http://localhost or on https. A tablet using http://192.168.x.x cannot open the camera.
+   Use https (XAMPP has https on port 443 with a self-signed certificate - accept the browser warning) or use the reception PC.
+ - If MySQL stops, the pill turns red ("Database offline"). New entries are kept on that device and are uploaded automatically
+   when MySQL is back - do not close/reload that page meanwhile. The Admin Panel cannot be opened while the database is offline.
+
+B2) FITNESS HUB
+ - Visitors sign up / sign in with NAME + EMAIL + PASSWORD (8+ characters) in the pop-up. Comments show that name; only the admin
+   can also see the commenter's email (open a post while logged in as admin).
+ - Google and Apple sign-in buttons appear after you add your keys to api/config.php (FIREBASE-LOGIN-SETUP.txt). Firebase only handles the login; all data stays in MySQL. The server checks every
+   Google/Apple token itself. A person who signs in with Google/Apple using the same email as an email account gets the SAME member.
+   "Forgot password" by email is not available (needs a mail server): reset a member's password in phpMyAdmin or ask for an admin reset button.
+ - Admin Panel > Fitness Hub Manager uploads photos/videos in 4 MB pieces, so PHP's upload limits do NOT matter (up to 100 GB per
+   file; the real limit is free disk space on the PC running XAMPP). Keep that PC's disk big enough for the promo videos.
+ - Everyone who opens the site address sees the same posts, likes and comments (they refresh every 8 seconds).
+ - Posts that were uploaded earlier while no database was running stay in that one browser only; upload them again to publish them.
+ - The uploads folder is not executable and cannot be listed (uploads/.htaccess). Do not delete it.
+
+C) BACKUPS (important - this is the customer's data)
+ - Admin Panel > Database & Security: "Backup (JSON)" or "Backup (SQL)" downloads everything. "Restore from JSON backup" puts it back.
+ - Automatic daily backup: double-click BACKUP-DATABASE.bat (saves a .sql file into the "backups" folder). To run it every night:
+   Windows "Task Scheduler" > Create Basic Task > Daily 23:30 > Start a program > pick BACKUP-DATABASE.bat.
+ - The SQL backup and BACKUP-DATABASE.bat include the Hub tables, but NOT the photo/video files: copy the folder  uploads\hub  as well
+   (same place as the backups, e.g. USB drive).
+ - Also copy the "backups" folder to a USB drive / cloud drive regularly.
+ - phpMyAdmin (http://localhost/phpmyadmin) lets you browse the tables, export to Excel/CSV, or run reports.
+
+D) BEFORE YOU SELL / INSTALL AT A COMPANY
+ 1. XAMPP's MySQL user "root" has NO password. In phpMyAdmin > User accounts: set a root password, and create a user "psfit"
+    with its own strong password that only has rights on the ps_fitness database. Then edit api/config.php (db_user, db_pass).
+    (BACKUP-DATABASE.bat: put the same user/password in the two lines at the top.)
+ 2. Do not open Apache/MySQL ports to the internet. Use it on the gym's local network only, or put it on a proper hosting
+    server with https.
+ 3. Change the admin password (Admin Panel > Database & Security) and change the starting password inside api/setup.php too.
+ 4. Personal data (names, emails, phone numbers) falls under Malaysia's PDPA: keep backups private, tell customers what you store.
+ 5. Time zone for stored dates/times is set in api/config.php ('Asia/Kuala_Lumpur').
+
+E) FILES
+ api/setup.php (one-time install)   api/config.php (database login)   api/sync.php, state.php (read/write data)
+ api/auth.php (admin login)         api/verify_staff.php             api/backup.php (downloads)
+ api/hub_auth.php (member accounts) api/hub.php (feed, likes, comments)  api/hub_upload.php (photo/video upload)
+ uploads/hub (Hub photos and videos)
+ js/db.js (talks to the API)        database/mysql-schema.sql (same tables, for phpMyAdmin import)
+ database/_supabase-alternative/    (old optional PostgreSQL version - not used)
+
+F) KNOWN LIMITS (be honest with the customer)
+ - The kiosk can add attendance/walk-in logs and lower drink stock without logging in (it has to). A technical person on the
+   same network could fake a log entry. Everything else (members, prices, staff, deleting) needs the admin login.
+ - Two people editing the same member at the same moment: the last save wins.
+
+STAFF QR AND CAMERA (troubleshooting)
+ - Import Staff QR Image reads plain and designed (logo / dotted / dark-card) QR pictures. Use the original picture file, not a photo of a screen.
+ - The staff scan window has an "Upload Badge Picture (no camera)" button: staff can pick their QR picture instead of using the webcam.
+ - "Camera could not be opened": the PC has no webcam, or the browser blocked it. Click the camera/lock icon in the address bar > Allow.
+   The camera only works on http://localhost or https:// (not on a plain http://192.168... address).
+ - Drinks show "Sold out" until you add stock: Admin Panel > Drinks Inventory > edit each drink and set the quantity.
+ - Staff QR import accepts several pictures at once (select all of them). The staff name is taken from the file name,
+   e.g. GYM_STAFF(DENESH).png -> Denesh. database/add-staff-qrs.sql adds the 4 current staff straight into the database.
+ - Fitness Hub sign-in window always shows Google, Apple and email. The Google / Apple buttons work only after you add the Firebase keys in
+   api/config.php (see FIREBASE-LOGIN-SETUP.txt); until then they show a short "not switched on yet" message.
