@@ -30,6 +30,16 @@ HTML, CSS (Tailwind via CDN), vanilla JavaScript · PHP 8 (PDO) · MySQL / Maria
 3. Open `http://localhost/ps-fitness-zone/api/setup.php` once ("Database ready")
 4. Open `http://localhost/ps-fitness-zone/` – admin starting password is `ChangeMe-12345` (you are asked to change it)
 
+## Live demo
+
+**Try it here:** https://psfitnesszone.vercel.app
+
+| What | Value |
+|---|---|
+| Admin passcode (demo) | `preview-only` |
+
+This demo is a static preview, so there is no server or database. Everything you do is saved only in your own browser, and nobody else can see it. The full version needs PHP + MySQL (see "Run it yourself" below).
+
 More guides: `XAMPP-SETUP.txt`, `DREAMWEAVER-SETUP.txt`, `FIREBASE-LOGIN-SETUP.txt`, `GO-LIVE.txt`.
 
 ## Author
