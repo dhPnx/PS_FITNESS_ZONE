@@ -4,7 +4,7 @@ A full gym management web system: a self-service **check-in kiosk**, **staff QR 
 
 **Designed and developed by Denesh** during industrial training (internship) at Unotech Technology, for the client PS FITNESS ZONE.
 
-> **Live demo (static preview):** `https://dhpnx.github.io/PS-FITNESS-ZONE-GITHUB/`
+> **Live demo (static preview):** `https://dhpnx.github.io/PS_FITNESS_ZONE/`
 > GitHub Pages can only host static files, so the demo runs in **local preview mode** (data stays in your own browser, no server).
 > Demo admin passcode: `preview-only`.  The full version needs PHP + MySQL (see below).
 
